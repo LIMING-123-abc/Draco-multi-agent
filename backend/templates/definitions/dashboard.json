@@ -1,0 +1,19 @@
+{
+  "id": "dashboard",
+  "name": "数据仪表盘",
+  "type": "dashboard",
+  "type_name": "数据分析 & 仪表盘",
+  "description": "现代化的数据仪表盘，包含统计卡片、图表区域、数据表格、状态面板。适合后台看板、运营监控、数据分析等场景。",
+  "icon": "📈",
+  "tags": ["仪表盘", "数据分析", "监控", "统计", "图表", "看板"],
+  "suitable_for": ["运营仪表盘", "销售看板", "系统监控", "用户分析", "业务报表", "数据概览"],
+  "theme": "dashboard_light",
+  "skins": [
+    {"id": "dashboard_light", "name": "浅色主题", "icon": "☀️"},
+    {"id": "dashboard_dark", "name": "深色主题", "icon": "🌙"}
+  ],
+  "layout": "dashboard",
+  "has_frontend": true,
+  "prompt_hint": "生成数据仪表盘风格的 Flask Web 应用。使用统计卡片展示核心指标（数量、增长率等），包含图表展示区域和详细数据表格。整体风格简洁专业，数据可视化优先。使用 stats-grid 布局统计卡片，charts 区域展示图表。",
+  "json_schema_hint": "路由包含: dashboard(总览看板), 各业务模块列表页和详情页。models 定义核心业务实体。features 包含: 统计概览、数据筛选、趋势展示。"
+}

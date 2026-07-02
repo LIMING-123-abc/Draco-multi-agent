@@ -1,0 +1,28 @@
+{
+  "id": "visual_essay_blog",
+  "name": "图文随笔集",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "偏作品集和图文叙事的博客模板，强调封面图、精选文章、视觉节奏和沉浸式阅读。",
+  "icon": "◈",
+  "tags": ["图文博客", "作品集", "摄影", "旅行", "视觉叙事"],
+  "suitable_for": ["摄影随笔", "旅行记录", "设计作品", "生活方式博客", "个人作品集"],
+  "theme": "visual_essay_light",
+  "skins": [
+    {"id": "visual_essay_light", "name": "画册浅色", "icon": "☀️", "description": "更适合封面图和作品展示"},
+    {"id": "visual_essay_dark", "name": "展厅暗色", "icon": "🌙", "description": "更沉浸，突出图像和标题"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "为图文内容和作品展示优化，封面图和精选文章更突出",
+  "features": ["封面图", "精选文章", "图文详情", "分类", "标签", "评论"],
+  "difficulty": "content",
+  "audience": ["摄影师", "设计师", "旅行作者", "生活方式创作者"],
+  "preview": {
+    "palette": ["#7c3aed", "#27272a", "#faf5ff"],
+    "density": "visual",
+    "tone": "portfolio"
+  },
+  "prompt_hint": "生成图文随笔/作品集风格的 Flask 博客。文章列表要突出封面图、标题、摘要和分类，详情页要适合图文叙事，包含评论和返回导航。",
+  "json_schema_hint": "Article 模型必须包含 cover_url 字段，用于封面图展示。routes 包含首页、发布、详情、编辑、删除、搜索、分类。features 包含 search, pagination, comment, tag, category。"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "devlog_blog",
+  "name": "开发者日志",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "偏技术博客和产品日志的模板，强调代码片段、版本记录、标签筛选和清晰的长文阅读体验。",
+  "icon": "⌘",
+  "tags": ["技术博客", "开发日志", "代码", "版本记录", "知识库"],
+  "suitable_for": ["技术博客", "产品更新日志", "开源项目日志", "团队工程知识库", "教程站"],
+  "theme": "devlog_light",
+  "skins": [
+    {"id": "devlog_light", "name": "代码纸白", "icon": "☀️", "description": "适合教程、代码和技术长文"},
+    {"id": "devlog_dark", "name": "终端暗色", "icon": "🌙", "description": "更接近编辑器和开发控制台"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "为技术内容优化，代码块、标签、版本记录更突出",
+  "features": ["技术文章", "代码片段", "标签筛选", "更新日志", "评论讨论", "全文搜索"],
+  "difficulty": "content",
+  "audience": ["开发者", "技术团队", "开源作者"],
+  "preview": {
+    "palette": ["#2563eb", "#111827", "#eff6ff"],
+    "density": "focused",
+    "tone": "technical"
+  },
+  "prompt_hint": "生成开发者技术博客风格的 Flask Web 应用。文章页要适合代码、教程、版本记录和标签筛选；列表页突出标题、摘要、标签、发布时间、阅读状态；详情页包含正文、代码块样式、评论区和相关文章入口。",
+  "json_schema_hint": "必须生成博客模型。models 至少包含 Article(title, slug, summary, content, author, category, tags, cover_url, status, created_at, updated_at), Comment(author, email, body, article_id, created_at)。features 包含 search, pagination, comment, tag, category。"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "notebook_blog",
+  "name": "个人笔记花园",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "偏个人知识管理和轻量写作的模板，适合日记、札记、读书笔记和长期知识沉淀。",
+  "icon": "✎",
+  "tags": ["个人笔记", "知识花园", "读书笔记", "札记", "轻写作"],
+  "suitable_for": ["个人博客", "读书笔记", "学习记录", "生活随笔", "知识沉淀"],
+  "theme": "notebook_light",
+  "skins": [
+    {"id": "notebook_light", "name": "纸页浅色", "icon": "☀️", "description": "温和、轻量、适合日常写作"},
+    {"id": "notebook_dark", "name": "墨色夜读", "icon": "🌙", "description": "更沉浸，适合长时间阅读"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "轻量写作和知识沉淀，强调阅读节奏和笔记感",
+  "features": ["笔记列表", "长文阅读", "分类归档", "标签云", "评论", "搜索"],
+  "difficulty": "content",
+  "audience": ["个人作者", "学生", "知识工作者"],
+  "preview": {
+    "palette": ["#15803d", "#1f2937", "#f0fdf4"],
+    "density": "calm",
+    "tone": "notebook"
+  },
+  "prompt_hint": "生成个人笔记/知识花园风格的 Flask 博客。页面不要像后台管理，要像真实阅读站：文章流、归档、标签、搜索、详情阅读和评论完整可用。",
+  "json_schema_hint": "围绕 Article 和 Comment 建模。Article 包含 title, slug, summary, content, author, category, tags, cover_url, status, created_at, updated_at。routes 包含首页、发布、详情、编辑、删除、搜索、分类。features 包含 search, pagination, comment, tag, category。"
+}

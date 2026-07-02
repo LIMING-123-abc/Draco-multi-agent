@@ -1,0 +1,19 @@
+{
+  "id": "monolithic",
+  "name": "后台管理系统",
+  "type": "fullstack_monolith",
+  "type_name": "管理后台 CRUD",
+  "description": "Flask + Jinja2 + SQLite 完整后台管理系统。侧边栏导航、数据表格、表单，紫色主题，一条命令运行。",
+  "icon": "chart",
+  "tags": ["CRUD", "后台管理", "侧边栏", "数据表格", "表单"],
+  "suitable_for": ["学生管理", "商品管理", "员工管理", "订单管理", "任务管理"],
+  "theme": "crud_light",
+  "skins": [
+    {"id": "crud_light", "name": "浅色主题", "icon": "sun"},
+    {"id": "crud_dark", "name": "深色主题", "icon": "moon"}
+  ],
+  "layout": "sidebar",
+  "has_frontend": true,
+  "prompt_hint": "生成管理后台 Flask Web 应用。深色侧边栏、顶部面包屑、统计卡片。表格支持搜索分页排序。serif 标题，mono 标签。",
+  "json_schema_hint": "CRUD 路由: index(列表+搜索+分页), create, detail, edit, delete。models 定义数据模型和字段。"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "ecommerce",
+  "name": "电商/商品展示",
+  "type": "ecommerce",
+  "type_name": "电商 & 在线商城",
+  "description": "功能完善的电商模板，包含商品网格、分类导航、商品详情、购物车、搜索过滤。青色主题，现代卡片设计，适合在线零售。",
+  "icon": "🛒",
+  "tags": ["电商", "商城", "商品展示", "购物车", "零售", "在线商店"],
+  "suitable_for": ["在线商城", "商品目录", "品牌店铺", "二手交易", "图书销售", "电子商品"],
+  "theme": "ecommerce_light",
+  "skins": [
+    {"id": "ecommerce_light", "name": "清新主题", "icon": "☀️"},
+    {"id": "ecommerce_dark", "name": "暗色主题", "icon": "🌙"}
+  ],
+  "layout": "ecommerce",
+  "has_frontend": true,
+  "prompt_hint": "生成电商风格的 Flask Web 应用。顶部搜索栏 + 分类导航，商品以响应式网格展示，每张卡片展示商品图片区域、名称、描述、价格。支持商品详情页（画廊+信息+购买按钮）和购物车功能。青色主题，橙色调点缀价格。",
+  "json_schema_hint": "路由包含: index(商品列表), product(商品详情), cart(购物车), checkout(结算), search(搜索), category(分类筛选)。models 包含: Product(name, description, price, original_price, category, image), CartItem(product_id, quantity), Order(items, total, status)。"
+}

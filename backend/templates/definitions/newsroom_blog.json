@@ -1,0 +1,28 @@
+{
+  "id": "newsroom_blog",
+  "name": "媒体资讯站",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "偏资讯门户和栏目运营的模板，强调多栏目、封面摘要、热门内容和信息密度。",
+  "icon": "▣",
+  "tags": ["资讯站", "栏目运营", "媒体", "封面摘要", "门户"],
+  "suitable_for": ["新闻资讯", "企业动态", "行业观察", "活动报道", "内容门户"],
+  "theme": "newsroom_light",
+  "skins": [
+    {"id": "newsroom_light", "name": "新闻纸白", "icon": "☀️", "description": "信息密度更高，适合栏目站"},
+    {"id": "newsroom_dark", "name": "深色快讯", "icon": "🌙", "description": "适合热点、专题和资讯看板"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "更像资讯站，适合栏目、专题、热门文章和快速浏览",
+  "features": ["栏目导航", "封面摘要", "热门文章", "搜索", "分类筛选", "评论"],
+  "difficulty": "content",
+  "audience": ["媒体运营", "企业市场部", "内容团队"],
+  "preview": {
+    "palette": ["#be123c", "#18181b", "#fff1f2"],
+    "density": "dense",
+    "tone": "newsroom"
+  },
+  "prompt_hint": "生成媒体资讯站风格的 Flask 博客。首页要像内容门户，突出栏目、焦点文章、热门内容、搜索和分类；详情页强调标题、摘要、作者、发布时间和评论。",
+  "json_schema_hint": "models 至少包含 Article(title, slug, summary, content, author, category, tags, cover_url, status, created_at, updated_at), Comment(author, email, body, article_id, created_at)。features 包含 search, pagination, comment, tag, category。"
+}

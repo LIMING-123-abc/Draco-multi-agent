@@ -1,0 +1,19 @@
+{
+  "id": "landing",
+  "name": "落地页/宣传站",
+  "type": "landing",
+  "type_name": "落地页 & 产品宣传",
+  "description": "高转化率的落地页模板，支持产品展示、功能特性、定价方案、用户评价、CTA 引导。渐变配色，丝滑动效，适合产品发布和营销推广。",
+  "icon": "🚀",
+  "tags": ["落地页", "产品宣传", "SaaS", "营销", "转化", "品牌"],
+  "suitable_for": ["产品发布页", "SaaS 推广站", "App 下载页", "品牌宣传", "活动报名页", "服务介绍"],
+  "theme": "landing_light",
+  "skins": [
+    {"id": "landing_light", "name": "清新主题", "icon": "☀️"},
+    {"id": "landing_dark", "name": "暗色主题", "icon": "🌙"}
+  ],
+  "layout": "landing",
+  "has_frontend": true,
+  "prompt_hint": "生成产品落地页风格的 Flask Web 应用。采用全屏 Hero 区域 + 功能特性 + 定价方案 + 用户评价 + CTA 的经典页面结构。紫粉渐变配色，大标题衬线字体，圆润卡片。包含固定导航栏（滚动后背景模糊效果）。",
+  "json_schema_hint": "路由包含: index(首页/Hero), features(功能特性区), pricing(定价方案), contact(联系我们)。单页滚动式设计，各区块使用section分割。models 包含: Contact(name, email, message), PricingPlan(name, price, features)。"
+}

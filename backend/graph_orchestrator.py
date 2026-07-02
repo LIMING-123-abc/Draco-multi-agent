@@ -1,0 +1,708 @@
+"""
+GraphOrchestrator v4 — 工具节点 + 单主编码师。
+代码框架由Python工具函数生成(100%正确), 唯一LLM节点(coder_agent)填空app.py。
+v3→v4: 6个LLM_FILL Agent合并为1个coder_agent, LLM调用从6+N降为1+N。
+"""
+import asyncio
+import json
+import os
+import queue
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from typing import TypedDict, Any, Optional
+
+from langgraph.graph import StateGraph, END
+
+from aggregator import Aggregator
+from config import Config
+from agents import templates as tmpl
+from agents.library import AGENT_LIBRARY, select_agents
+from agents.coder_agent import generate_app_py
+from agents.separated_generators import (
+    make_separated_backend_py, make_separated_models_py,
+    make_separated_requirements_txt, make_separated_config_py,
+    make_separated_readme_md, generate_frontend_files,
+)
+from rag_injector import RagInjector
+
+
+class ProjectState(TypedDict, total=False):
+    goal: str
+    project_name: str
+    project_config: dict
+    agent_keys: list
+    workspace: str
+    generated: dict
+    agent_trace: list
+    test_passed: bool
+    test_results: list
+    test_errors: str
+    retry_count: int
+    error: str
+    out_queue: Any
+    _package: dict
+    _package_error: str
+
+
+class GraphOrchestrator:
+    MAX_TEST_RETRIES = 0
+
+    def __init__(self, llm_service=None, tool_registry=None, workspace_root: str = None,
+                 is_separated: bool = False, template_id: str = None):
+        self.llm = llm_service
+        self.tool_registry = tool_registry
+        self.workspace_root = workspace_root or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), 'workspaces')
+        os.makedirs(self.workspace_root, exist_ok=True)
+        self.aggregator = Aggregator(self.workspace_root)
+        self.rag = RagInjector()
+        self.is_separated = is_separated
+        self.template_id = template_id
+
+    # ═══════════════════════════════════════════
+    #  Tool node factory — deterministic, no LLM
+    # ═══════════════════════════════════════════
+
+    def _make_tool_node(self, agent_def: dict, gen_func):
+        """Node that generates code deterministically (no LLM)."""
+        key, name, emoji = agent_def['key'], agent_def['name'], agent_def['emoji']
+
+        async def node(state: ProjectState) -> ProjectState:
+            out_q = state.get('out_queue')
+            config = state.get('project_config', {})
+            ws = state['workspace']
+            if out_q:
+                out_q.put({'type': 'agent_start', 'key': key, 'name': name, 'emoji': emoji})
+                out_q.put({'type': 'agent_running', 'key': key, 'name': name, 'emoji': emoji})
+
+            t0 = time.time()
+            try:
+                content = gen_func(config)
+                output_files = agent_def.get('output_files', [])
+                # Handle template_designer specially — it generates multiple files
+                if key == 'template_designer':
+                    files = self._write_template_files(ws, config, content)
+                elif key == 'error_handler':
+                    files = self._write_content(ws, output_files, content)
+                else:
+                    files = self._write_content(ws, output_files, content)
+            except Exception as e:
+                files = []
+                print(f"[{name}] Error: {e}")
+
+            for fpath, fcontent in files:
+                state.setdefault('generated', {})[fpath] = fcontent
+
+            elapsed = round(time.time() - t0, 2)
+            trace = state.get('agent_trace', [])
+            trace.append({'key': key, 'name': name, 'emoji': emoji,
+                         'result': {'files': [f[0] for f in files], 'count': len(files),
+                                   'summary': f'{name} 生成了 {len(files)} 个文件',
+                                   'source': 'tool'},
+                         'elapsed': elapsed, 'status': 'done'})
+            state['agent_trace'] = trace
+
+            if out_q:
+                out_q.put({'type': 'agent_done', 'key': key, 'name': name, 'emoji': emoji,
+                          'elapsed': elapsed, 'result': trace[-1]['result']})
+            return state
+
+        return node
+
+    # ═══════════════════════════════════════════
+    #  Coder node — the single LLM call
+    # ═══════════════════════════════════════════
+
+    def _make_coder_node(self):
+        """The single LLM node that generates app.py with full context of all generated files."""
+        key, name, emoji = 'coder_agent', '主编码师', '🧠'
+
+        async def node(state: ProjectState) -> ProjectState:
+            out_q = state.get('out_queue')
+            config = state.get('project_config', {})
+            ws = state['workspace']
+            if out_q:
+                out_q.put({'type': 'agent_start', 'key': key, 'name': name, 'emoji': emoji})
+                out_q.put({'type': 'agent_running', 'key': key, 'name': name, 'emoji': emoji})
+
+            t0 = time.time()
+
+            # Collect all files already in workspace (generated by tool nodes)
+            workspace_files = _collect_workspace_files(ws)
+
+            # Single LLM call — coder sees everything
+            app_code, source, llm_error = await generate_app_py(self.llm, config, workspace_files, self.rag)
+
+            # Write ONLY app.py (strip any extra files the LLM might have output)
+            app_path = os.path.join(ws, 'app.py')
+            clean_code = _extract_python_code(app_code)
+            with open(app_path, 'w', encoding='utf-8') as f:
+                f.write(clean_code)
+            files = [('app.py', clean_code)]
+            for fpath, fcontent in files:
+                state.setdefault('generated', {})[fpath] = fcontent
+
+            elapsed = round(time.time() - t0, 2)
+            trace = state.get('agent_trace', [])
+            summary = f'{name} 生成 app.py ({len(app_code)} 字符)'
+            if llm_error:
+                summary += f' [警告: {llm_error}]'
+            trace.append({'key': key, 'name': name, 'emoji': emoji,
+                         'result': {'files': [f[0] for f in files], 'count': len(files),
+                                   'summary': summary,
+                                   'source': source, 'llm_error': llm_error},
+                         'elapsed': elapsed, 'status': 'done'})
+            state['agent_trace'] = trace
+
+            if out_q:
+                out_q.put({'type': 'agent_done', 'key': key, 'name': name, 'emoji': emoji,
+                          'elapsed': elapsed, 'result': trace[-1]['result']})
+            return state
+
+        return node
+
+    # ═══════════════════════════════════════════
+    #  Frontend generator node (separated mode)
+    # ═══════════════════════════════════════════
+
+    def _make_frontend_node(self):
+        key, name, emoji = 'frontend_generator', '前端生成器', '🖥️'
+
+        async def node(state: ProjectState) -> ProjectState:
+            out_q = state.get('out_queue')
+            config = state.get('project_config', {})
+            ws = state['workspace']
+            frontend_dir = os.path.join(ws, 'frontend')
+            if out_q:
+                out_q.put({'type': 'agent_start', 'key': key, 'name': name, 'emoji': emoji})
+                out_q.put({'type': 'agent_running', 'key': key, 'name': name, 'emoji': emoji})
+
+            t0 = time.time()
+            files = generate_frontend_files(config, frontend_dir)
+            for fpath, fcontent in files:
+                state.setdefault('generated', {})[fpath] = fcontent
+
+            elapsed = round(time.time() - t0, 2)
+            trace = state.get('agent_trace', [])
+            trace.append({'key': key, 'name': name, 'emoji': emoji,
+                         'result': {'files': [f[0] for f in files], 'count': len(files),
+                                   'summary': f'{name} 生成了 {len(files)} 个文件', 'source': 'tool'},
+                         'elapsed': elapsed, 'status': 'done'})
+            state['agent_trace'] = trace
+
+            if out_q:
+                out_q.put({'type': 'agent_done', 'key': key, 'name': name, 'emoji': emoji,
+                          'elapsed': elapsed, 'result': trace[-1]['result']})
+            return state
+
+        return node
+
+    # ═══════════════════════════════════════════
+    #  File writing
+    # ═══════════════════════════════════════════
+
+    def _write_template_files(self, workspace: str, config: dict, content: str) -> list:
+        """Write base.html + all page templates to workspace."""
+        written = []
+
+        # base.html — use template layout if specified
+        layout = config.get('_template_layout', 'sidebar')
+        base_html = tmpl.make_base_html(config, layout=layout)
+        base_path = os.path.join(workspace, 'templates', 'base.html')
+        os.makedirs(os.path.dirname(base_path), exist_ok=True)
+        with open(base_path, 'w', encoding='utf-8') as f:
+            f.write(base_html)
+        written.append(('templates/base.html', base_html))
+
+        # Page templates
+        for rname, rdef in config.get('routes', {}).items():
+            tname = rdef.get('template', f'{rname}.html')
+            if not tname:
+                continue
+            page = tmpl.make_page_template(config, rname, rdef)
+            tpath = os.path.join(workspace, 'templates', tname)
+            os.makedirs(os.path.dirname(tpath), exist_ok=True)
+            with open(tpath, 'w', encoding='utf-8') as f:
+                f.write(page)
+            written.append((f'templates/{tname}', page))
+
+        return written
+
+    def _write_content(self, workspace: str, output_files: list, content: str) -> list:
+        """Parse content and write files to workspace. Returns [(relpath, content), ...]."""
+        written = []
+        prefix = 'backend/' if self.is_separated else ''
+
+        # Try parsing ### filename + ``` blocks
+        # Only match filenames ending with a known extension (not README section headings)
+        pattern = re.compile(r'###\s*(.+?\.(?:py|txt|md|js|css|html|json|yml|yaml|bat|sh|cfg|ini|env))\s*\n\s*```(?:\w*)\s*\n(.*?)\n\s*```', re.DOTALL)
+        matches = list(pattern.finditer(content))
+
+        if matches:
+            for m in matches:
+                relpath = prefix + m.group(1).strip().replace('\\', '/')
+                fcontent = m.group(2).strip() + '\n'
+                full = os.path.join(workspace, relpath)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, 'w', encoding='utf-8') as f:
+                    f.write(fcontent)
+                written.append((relpath, fcontent))
+        elif output_files:
+            relpath = prefix + output_files[0]
+            full = os.path.join(workspace, relpath)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            clean = content
+            clean = re.sub(r'^```\w*\s*\n?', '', clean)
+            clean = re.sub(r'\n?```\s*$', '', clean)
+            with open(full, 'w', encoding='utf-8') as f:
+                f.write(clean.strip() + '\n')
+            written.append((relpath, clean.strip()))
+
+        return written
+
+    # ═══════════════════════════════════════════
+    #  QA / Test / Fix / Package nodes (unchanged)
+    # ═══════════════════════════════════════════
+
+    async def _qa_node(self, state: ProjectState) -> ProjectState:
+        out_q = state.get('out_queue')
+        ws = state['workspace']
+        if out_q:
+            out_q.put({'type': 'agent_start', 'key': 'qa', 'name': 'QA审查员', 'emoji': '🔍'})
+            out_q.put({'type': 'agent_running', 'key': 'qa', 'name': 'QA审查员', 'emoji': '🔍'})
+
+        t0 = time.time()
+        fixed, checked = 0, 0
+        for root, _, files in os.walk(ws):
+            for f in files:
+                if not f.endswith('.py') or f == 'MANIFEST.json':
+                    continue
+                checked += 1
+                fp = os.path.join(root, f)
+                with open(fp, 'r', encoding='utf-8') as fh:
+                    src = fh.read()
+                try:
+                    compile(src, fp, 'exec')
+                except SyntaxError as e:
+                    fix = await self._syntax_fix(fp, f"{e.lineno}: {e.msg}", src)
+                    if fix:
+                        with open(fp, 'w', encoding='utf-8') as fh:
+                            fh.write(fix)
+                        fixed += 1
+
+        # Fix requirements.txt
+        req = os.path.join(ws, 'requirements.txt')
+        if os.path.exists(req):
+            with open(req, 'r', encoding='utf-8') as f:
+                req_c = f.read()
+            req_c = re.sub(r'^```[a-z]*\s*\n?', '', req_c, flags=re.MULTILINE)
+            req_c = re.sub(r'\n?```\s*$', '', req_c, flags=re.MULTILINE)
+            with open(req, 'r', encoding='utf-8') as f:
+                current = f.read()
+            if req_c != current:
+                with open(req, 'w', encoding='utf-8') as f:
+                    f.write(req_c)
+                fixed += 1
+
+        elapsed = round(time.time() - t0, 2)
+        if out_q:
+            out_q.put({'type': 'agent_done', 'key': 'qa', 'name': 'QA审查员', 'emoji': '🔍',
+                      'elapsed': elapsed, 'result': {'summary': f'检查{checked}文件, 修复{fixed}个'}})
+        return state
+
+    async def _syntax_fix(self, fp: str, err: str, src: str) -> Optional[str]:
+        if not self.llm or not self.llm.available:
+            return None
+        try:
+            raw = await self.llm.async_generate(
+                user_prompt=f"修复语法错误: {err}\n```python\n{src}\n```\n输出完整修复代码, ```python包裹。",
+                system_prompt="只修复语法错误。只输出代码。",
+                expect_json=False)
+            if raw:
+                m = re.search(r'```(?:python)?\s*\n(.*?)\n\s*```', raw, re.DOTALL)
+                return m.group(1) if m else None
+        except Exception:
+            pass
+        return None
+
+    async def _test_node(self, state: ProjectState) -> ProjectState:
+        out_q = state.get('out_queue')
+        ws = state['workspace']
+        config = state.get('project_config', {})
+        routes = config.get('routes', {})
+        if not routes:
+            state['test_passed'] = True
+            return state
+
+        if out_q:
+            out_q.put({'type': 'integration_test_start', 'round': 1, 'max': 1})
+
+        entry = None
+        for n in ('app.py', 'main.py', 'run.py'):
+            c = os.path.join(ws, n)
+            if os.path.exists(c):
+                entry = c
+                break
+        if not entry:
+            state['test_passed'] = False
+            state['test_errors'] = '找不到入口文件'
+            return state
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(('127.0.0.1', 0))
+            port = s.getsockname()[1]
+
+        req = os.path.join(ws, 'requirements.txt')
+        install_deps = os.getenv('DRACO_INSTALL_TEST_DEPS', '').lower() in ('1', 'true', 'yes')
+        if install_deps and os.path.exists(req):
+            subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', req, '-q'],
+                         capture_output=True, text=True, timeout=60)
+
+        proc = None
+        try:
+            env = {**os.environ, 'FLASK_RUN_PORT': str(port), 'PYTHONUNBUFFERED': '1'}
+            proc = subprocess.Popen([sys.executable, entry],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                   cwd=ws, env=env)
+            import requests as req_mod
+            deadline = time.time() + 5
+            ready = False
+            while time.time() < deadline and proc.poll() is None:
+                try:
+                    req_mod.get(f'http://127.0.0.1:{port}/', timeout=2)
+                    ready = True
+                    break
+                except Exception:
+                    time.sleep(0.5)
+
+            if not ready:
+                state['test_passed'] = False
+                state['test_errors'] = '服务器启动超时'
+                if out_q:
+                    out_q.put({'type': 'integration_test_error', 'error': '服务器启动超时'})
+                return state
+
+            import aiohttp
+            results = []
+            failed = []
+            async with aiohttp.ClientSession() as session:
+                for rname, rdef in routes.items():
+                    method = (rdef.get('method') or 'GET').upper().split('|')[0]
+                    path = rdef.get('path') or '/'
+                    if '<' in path:
+                        continue
+                    if not path.startswith('/'):
+                        path = '/' + path
+                    try:
+                        async with session.request(method, f'http://127.0.0.1:{port}{path}',
+                                                  timeout=aiohttp.ClientTimeout(total=10),
+                                                  allow_redirects=True) as resp:
+                            body = await resp.text()
+                            ok = 200 <= resp.status < 300 and len(body) >= 20
+                            results.append({'name': rname, 'path': path, 'passed': ok})
+                            if not ok:
+                                failed.append(f"{method} {path} → {resp.status}, body={len(body)}")
+                    except Exception as e:
+                        results.append({'name': rname, 'path': path, 'passed': False})
+                        failed.append(f"{method} {path} → {e}")
+
+            state['test_results'] = results
+            state['test_passed'] = len(failed) == 0
+            state['test_errors'] = '\n'.join(failed) if failed else ''
+            if out_q:
+                out_q.put({'type': 'integration_test_done', 'passed': state['test_passed'],
+                          'route_count': len(results)})
+        finally:
+            if proc:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=5)
+                except Exception:
+                    proc.kill()
+        return state
+
+    async def _fix_node(self, state: ProjectState) -> ProjectState:
+        test_errors = state.get('test_errors', '')
+        ws = state['workspace']
+        config = state.get('project_config', {})
+        if not test_errors or not self.llm or not self.llm.available:
+            return state
+
+        files = {}
+        for root, _, fnames in os.walk(ws):
+            for fn in fnames:
+                if fn.endswith('.py'):
+                    fp = os.path.join(root, fn)
+                    with open(fp, 'r', encoding='utf-8') as f:
+                        files[fn] = f.read()
+
+        rag_ref = self.rag.get_reference_for_agent('app_assembler')
+        rag_system = self.rag.enhance_system_prompt('app_assembler',
+            "修复路由和逻辑错误。严格按照参考模板的代码模式修复。输出<<<FILE:...>>>代码<<<END>>>。")
+
+        prompt = (f"## 接口合约 (必须满足)\n{json.dumps(config.get('routes', {}), ensure_ascii=False)}\n\n"
+                 f"## 数据模型\n{json.dumps(config.get('models', {}), ensure_ascii=False)}\n\n"
+                 f"## 测试失败\n{test_errors}\n\n"
+                 f"## 需要修复的文件\n")
+        for fn, fc in files.items():
+            prompt += f"### {fn}\n```python\n{fc}\n```\n\n"
+
+        if rag_ref:
+            prompt += f"\n## 正确代码参考 (务必遵循以下模式)\n{rag_ref}\n"
+        prompt += "\n只修改有问题的文件。输出: <<<FILE:文件名>>>\n```python\n修复后的完整代码\n```\n<<<END>>>"
+
+        try:
+            saved = self.llm.max_tokens
+            self.llm.max_tokens = min(saved, 8192)
+            raw = await self.llm.async_generate(user_prompt=prompt,
+                system_prompt=rag_system, expect_json=False)
+            self.llm.max_tokens = saved
+            if raw:
+                for m in re.finditer(r'<<<FILE:(.+?)>>>\s*\n```\w*\n(.*?)\n```\s*<<<END>>>', raw, re.DOTALL):
+                    fn = m.group(1).strip()
+                    code = m.group(2)
+                    fp = os.path.join(ws, fn)
+                    with open(fp, 'w', encoding='utf-8') as f:
+                        f.write(code.strip() + '\n')
+        except Exception:
+            pass
+        state['retry_count'] = state.get('retry_count', 0) + 1
+        return state
+
+    async def _package_node(self, state: ProjectState) -> ProjectState:
+        ws = state['workspace']
+        out_q = state.get('out_queue')
+        if out_q:
+            out_q.put({'type': 'verify_start', 'retry': 1, 'max': 1})
+        try:
+            zip_path = self.aggregator.create_download_zip(ws)
+            state['_package'] = {'zip_path': zip_path, 'package_dir': ws, 'mode': 'source_zip'}
+            state['_package_error'] = None
+        except Exception as e:
+            state['_package_error'] = str(e)[:500]
+            state['_package'] = None
+        return state
+
+    def _route_after_test(self, state: ProjectState) -> str:
+        if state.get('error'):
+            return 'error'
+        if state.get('test_passed', False):
+            return 'package'
+        if state.get('retry_count', 0) < self.MAX_TEST_RETRIES:
+            return 'fix'
+        return 'package'
+
+    # ═══════════════════════════════════════════
+    #  Graph build
+    # ═══════════════════════════════════════════
+
+    def _build_graph(self, agent_keys: list) -> StateGraph:
+        builder = StateGraph(ProjectState)
+
+        if self.is_separated:
+            # Direction 2: separated frontend/backend — all deterministic
+            TOOL_NODES = {
+                'config_manager': make_separated_config_py,
+                'model_builder': make_separated_models_py,
+                'dependency_manager': make_separated_requirements_txt,
+                'readme_generator': make_separated_readme_md,
+                'frontend_generator': lambda c: '',  # placeholder, handled in _write_frontend_files
+            }
+            # coder_agent is deterministic in separated mode
+            agent_keys_clean = [k for k in agent_keys if k != 'coder_agent']
+            active_keys = [k for k in agent_keys_clean if k in TOOL_NODES]
+            if 'coder_agent' in agent_keys:
+                active_keys.append('coder_agent')  # coder goes last (app.py after models)
+            if 'frontend_generator' not in active_keys:
+                active_keys.append('frontend_generator')
+            if not active_keys:
+                active_keys = [k for k in agent_keys]
+        else:
+            # Direction 1: monolithic — original tool nodes
+            TOOL_NODES = {
+                'config_manager': tmpl.make_config_py,
+                'model_builder': tmpl.make_models_py,
+                'dependency_manager': tmpl.make_requirements_txt,
+                'static_designer': lambda c: c.get('_template_css', tmpl.STYLE_CSS),
+                'template_designer': lambda c: '',  # placeholder, _write_template_files handles it
+                'test_writer': tmpl.make_test_app_py,
+                'readme_generator': tmpl.make_readme_md,
+                'error_handler': tmpl.make_errors_py,
+            }
+            active_keys = [k for k in agent_keys if k in TOOL_NODES or k == 'coder_agent']
+            if not active_keys:
+                active_keys = [k for k in agent_keys]
+
+        # Build nodes
+        for akey in active_keys:
+            agent = next((a for a in AGENT_LIBRARY if a['key'] == akey), None)
+            if not agent:
+                continue
+
+            if akey == 'coder_agent':
+                if self.is_separated:
+                    # Separated mode: coder is deterministic (no LLM)
+                    builder.add_node(akey, self._make_tool_node(agent, make_separated_backend_py))
+                else:
+                    builder.add_node(akey, self._make_coder_node())
+            elif akey == 'frontend_generator':
+                builder.add_node(akey, self._make_frontend_node())
+            elif akey in TOOL_NODES:
+                builder.add_node(akey, self._make_tool_node(agent, TOOL_NODES[akey]))
+            else:
+                builder.add_node(akey, self._make_tool_node(agent, lambda c: ''))
+
+        builder.add_node("qa_node", self._qa_node)
+        builder.add_node("test_node", self._test_node)
+        builder.add_node("fix_node", self._fix_node)
+        builder.add_node("package_node", self._package_node)
+
+        # Connect in sequence
+        builder.set_entry_point(active_keys[0])
+        for i in range(len(active_keys) - 1):
+            builder.add_edge(active_keys[i], active_keys[i + 1])
+        builder.add_edge(active_keys[-1], "qa_node")
+        builder.add_edge("qa_node", "test_node")
+        builder.add_conditional_edges("test_node", self._route_after_test, {
+            "package": "package_node", "fix": "fix_node", "error": END})
+        builder.add_edge("fix_node", "test_node")
+        builder.add_edge("package_node", END)
+
+        return builder.compile()
+
+    # ═══════════════════════════════════════════
+    #  Entry point
+    # ═══════════════════════════════════════════
+
+    def run_stream(self, project_context: dict, agent_keys: list) -> queue.Queue:
+        eq = queue.Queue()
+        pn = project_context.get('project_name', 'project')
+        ws = os.path.join(self.workspace_root, pn)
+        root_abs = os.path.abspath(self.workspace_root)
+        ws_abs = os.path.abspath(ws)
+        if os.path.isdir(ws_abs) and os.path.commonpath([root_abs, ws_abs]) == root_abs:
+            shutil.rmtree(ws_abs, ignore_errors=True)
+        os.makedirs(ws, exist_ok=True)
+
+        if self.is_separated:
+            # Separated: backend/ + frontend/ structure
+            for d in ['backend', 'frontend', 'frontend/src']:
+                os.makedirs(os.path.join(ws, d), exist_ok=True)
+        else:
+            # Monolith: templates/ + static/
+            for d in ['templates', 'static']:
+                os.makedirs(os.path.join(ws, d), exist_ok=True)
+
+        config = project_context.get('project_config', {})
+
+        # Sort keys by dependency order
+        ordered = select_agents('')
+        ordered = [k for k in ordered if k in agent_keys]
+        for k in agent_keys:
+            if k not in ordered:
+                ordered.append(k)
+
+        initial_state: ProjectState = {
+            'goal': project_context.get('goal', ''),
+            'project_name': pn,
+            'project_config': config,
+            'agent_keys': ordered,
+            'workspace': ws,
+            'generated': {},
+            'agent_trace': [],
+            'test_passed': False,
+            'test_results': [],
+            'test_errors': '',
+            'retry_count': 0,
+            'error': '',
+            'out_queue': eq,
+        }
+
+        graph = self._build_graph(ordered)
+
+        def _run():
+            try:
+                final = asyncio.run(graph.ainvoke(initial_state))
+                manifest = self.aggregator.finalize(ws, final.get('agent_trace', []),
+                                                    project_context.get('entry_point', 'app.py'),
+                                                    is_separated=self.is_separated)
+                heal_log = []
+                if final.get('test_results'):
+                    heal_log.append({'phase': 'integration_test',
+                                    'passed': final.get('test_passed', False),
+                                    'route_count': len(final['test_results']),
+                                    'rounds': final.get('retry_count', 0) + 1})
+                eq.put({'type': 'complete', 'manifest': {
+                    'project_context': project_context, 'agent_trace': final.get('agent_trace', []),
+                    'workspace': ws, 'heal_log': heal_log, 'aggregation': manifest,
+                    'package': final.get('_package'), 'package_error': final.get('_package_error'),
+                }})
+            except Exception as e:
+                eq.put({'type': 'error', 'error': f'执行异常: {e}',
+                       'traceback': traceback.format_exc()[-500:]})
+
+        threading.Thread(target=_run, daemon=True).start()
+        return eq
+
+    def generate_stream(self, project_context: dict, agent_keys: list):
+        eq = self.run_stream(project_context, agent_keys)
+        while True:
+            try:
+                event = eq.get(timeout=300)
+                etype = event.get('type', '')
+                if etype == 'complete':
+                    yield {'type': 'complete', 'manifest': event['manifest']}
+                    break
+                elif etype == 'error':
+                    yield event
+                    break
+                elif etype == 'agent_start':
+                    yield {'type': 'agent_start', 'key': event['key'], 'name': event['name'],
+                          'emoji': event['emoji'], 'desc': event.get('desc', ''), 'total': 0}
+                elif etype == 'agent_running':
+                    yield {'type': 'agent_update', 'key': event['key'], 'name': event['name'],
+                          'emoji': event['emoji'], 'status': 'running', 'progress': 0, 'completed': 0, 'total': 0}
+                elif etype == 'agent_done':
+                    yield {'type': 'agent_update', 'key': event['key'], 'name': event['name'],
+                          'emoji': event['emoji'], 'status': 'done', 'elapsed': event.get('elapsed'),
+                          'progress': 0, 'completed': 0, 'total': 0}
+                else:
+                    yield event
+            except queue.Empty:
+                break
+
+
+def _collect_workspace_files(workspace: str) -> dict:
+    """Collect all existing files in workspace for the coder agent to reference."""
+    files = {}
+    for root, _, fnames in os.walk(workspace):
+        for fn in fnames:
+            if fn.startswith('MANIFEST') or fn.endswith('.db'):
+                continue
+            fp = os.path.join(root, fn)
+            rel = os.path.relpath(fp, workspace).replace('\\', '/')
+            try:
+                with open(fp, 'r', encoding='utf-8') as f:
+                    files[rel] = f.read()
+            except Exception:
+                pass
+    return files
+
+
+def _extract_python_code(raw: str) -> str:
+    """Extract clean Python code from LLM output. Strips ``` fences and ### markers."""
+    # Try to find ```python ... ``` block
+    m = re.search(r'```(?:python)?\s*\n(.*?)\n\s*```', raw, re.DOTALL)
+    if m:
+        code = m.group(1)
+    else:
+        code = raw
+    # Remove any ### filenames that might precede other code blocks
+    code = re.sub(r'^###\s+\S+\.py\s*\n', '', code, flags=re.MULTILINE)
+    return code.strip() + '\n'

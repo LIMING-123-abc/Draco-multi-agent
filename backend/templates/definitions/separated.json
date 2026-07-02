@@ -1,0 +1,20 @@
+{
+  "id": "separated",
+  "name": "前后端分离 API",
+  "type": "separated_fullstack",
+  "type_name": "前后端分离",
+  "description": "后端 Flask REST API（venv）+ 前端 Vite（npm）。后端返回 JSON，前端独立开发部署。",
+  "icon": "plug",
+  "tags": ["RESTful", "API", "JSON", "Vite", "前后端分离", "CORS"],
+  "suitable_for": ["移动端后端", "管理系统", "前后端分离项目", "第三方对接"],
+  "theme": "api_light",
+  "skins": [
+    {"id": "api_light", "name": "浅色主题", "icon": "sun"},
+    {"id": "api_dark", "name": "深色主题", "icon": "moon"}
+  ],
+  "layout": "minimal",
+  "has_frontend": false,
+  "separated_frontend": true,
+  "prompt_hint": "生成前后端分离项目。后端 Flask REST API 纯 JSON + CORS，前端 Vite + 原生 JS。",
+  "json_schema_hint": "routes 的 template 设为 null 表示纯 API 端点。后端开启 CORS。前端 package.json + vite.config.js + SPA。"
+}

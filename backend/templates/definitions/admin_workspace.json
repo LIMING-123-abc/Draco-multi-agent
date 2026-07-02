@@ -1,0 +1,28 @@
+{
+  "id": "admin_workspace",
+  "name": "运营管理工作台",
+  "type": "fullstack_monolith",
+  "type_name": "管理后台 CRUD",
+  "description": "偏专业企业感的后台模板，强调表格效率、模块导航和数据录入节奏，适合中后台业务系统。",
+  "icon": "🗂️",
+  "tags": ["运营后台", "流程管理", "企业系统", "数据录入", "审批"],
+  "suitable_for": ["客户管理", "订单管理", "库存台账", "售后工单", "内部审批"],
+  "theme": "admin_paper_light",
+  "skins": [
+    {"id": "admin_paper_light", "name": "云白专业版", "icon": "sun", "description": "更清爽、适合白天办公场景"},
+    {"id": "admin_paper_dark", "name": "曜石值守版", "icon": "moon", "description": "更沉稳、适合高频看盘和值守"}
+  ],
+  "layout": "sidebar",
+  "has_frontend": true,
+  "highlight": "强调信息层级、批量操作和长时间办公可读性",
+  "features": ["侧边导航", "统计概览", "高密度表格", "结构化表单"],
+  "difficulty": "balanced",
+  "audience": ["企业运营", "教务管理", "行政管理"],
+  "preview": {
+    "palette": ["#2563eb", "#0f172a", "#f8fafc"],
+    "density": "structured",
+    "tone": "professional"
+  },
+  "prompt_hint": "生成偏企业中后台风格的 Flask Web 应用。布局强调左侧导航、信息分区、列表效率与录入体验，页面更适合长时间办公和高频操作场景。",
+  "json_schema_hint": "CRUD 路由包括 index、create、detail、edit、delete。首页包含统计卡片、快捷入口和最近更新模块，列表页支持表格与操作栏。"
+}

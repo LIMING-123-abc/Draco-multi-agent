@@ -1,0 +1,27 @@
+{
+  "id": "blog",
+  "name": "博客/内容站点",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "优雅的博客和内容发布系统，支持文章列表、分类标签、文章详情、评论功能。暖色调排版风格，适合内容创作者。",
+  "icon": "📝",
+  "tags": ["博客", "内容管理", "文章", "写作", "CMS", "评论"],
+  "suitable_for": ["个人博客", "技术文章站", "内容发布平台", "企业新闻站", "知识库", "作品集"],
+  "theme": "blog_light",
+  "skins": [
+    {"id": "blog_light", "name": "暖色主题", "icon": "☀️", "description": "适合个人随笔和长文阅读"},
+    {"id": "blog_dark", "name": "暗夜主题", "icon": "🌙", "description": "适合深夜阅读和技术内容"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "通用博客底座，阅读、发布、编辑和评论链路完整",
+  "features": ["文章列表", "文章详情", "发布编辑", "分类标签", "评论互动", "搜索入口"],
+  "audience": ["个人博客", "知识沉淀", "团队内容站"],
+  "preview": {
+    "palette": ["#b45309", "#1c1917", "#fffbeb"],
+    "density": "reading",
+    "tone": "warm"
+  },
+  "prompt_hint": "生成博客/内容站点风格的 Flask Web 应用。使用优雅的阅读排版，文章列表包含标题、摘要、作者、分类、标签、发布时间和阅读状态。文章详情页支持正文、引用块、评论区和返回导航。包含文章发布、编辑、删除、分类浏览和搜索入口。",
+  "json_schema_hint": "必须围绕博客内容建模。routes 包含: index(文章列表/首页), create_article(发布文章), article_detail(文章详情), edit_article(编辑文章), delete_article(删除文章), search(搜索页), category(分类页)。models 至少包含 Article(title, slug, summary, content, author, category, tags, cover_url, status, created_at, updated_at) 和 Comment(author, email, body, article_id, created_at)。features 包含 search, pagination, comment, tag, category。"
+}

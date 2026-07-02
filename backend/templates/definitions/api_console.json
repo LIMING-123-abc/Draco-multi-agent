@@ -1,0 +1,29 @@
+{
+  "id": "api_console",
+  "name": "开发者 API 控制台",
+  "type": "separated_fullstack",
+  "type_name": "前后端分离",
+  "description": "针对开发者工具和接口平台的前后端分离模板，适合 API 平台、管理控制台和开发者门户。",
+  "icon": "🧪",
+  "tags": ["开发者平台", "API", "控制台", "JSON", "前后端分离"],
+  "suitable_for": ["接口平台", "内部工具", "SDK 管理", "控制台项目", "开发门户"],
+  "theme": "api_console_light",
+  "skins": [
+    {"id": "api_console_light", "name": "开发台亮色版", "icon": "sun", "description": "文档和示例更清楚，适合白天开发"},
+    {"id": "api_console_dark", "name": "开发台深色版", "icon": "moon", "description": "更接近控制台和代码编辑器氛围"}
+  ],
+  "layout": "minimal",
+  "has_frontend": false,
+  "separated_frontend": true,
+  "highlight": "更偏开发者体验，接口、状态和文档感更强",
+  "features": ["REST API", "前后端分离", "JSON 响应", "开发者文档感"],
+  "difficulty": "technical",
+  "audience": ["后端开发", "平台工程", "工具团队"],
+  "preview": {
+    "palette": ["#2563eb", "#0f172a", "#93c5fd"],
+    "density": "focused",
+    "tone": "technical"
+  },
+  "prompt_hint": "生成偏开发者平台风格的前后端分离项目。后端是 Flask REST API，前端是独立 Vite SPA，整体风格突出接口、状态和控制台体验。",
+  "json_schema_hint": "routes 的 template 设为 null 表示纯 API 端点。页面体验更偏控制台与数据管理，适合开发者工具和平台类项目。"
+}

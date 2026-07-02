@@ -1,0 +1,28 @@
+{
+  "id": "ops_command",
+  "name": "运营指挥大屏",
+  "type": "dashboard",
+  "type_name": "数据分析 & 仪表盘",
+  "description": "强调监控感和状态反馈的仪表盘模板，适合运营看板、告警面板和实时趋势监测。",
+  "icon": "📡",
+  "tags": ["大屏", "运营监控", "告警", "趋势", "实时状态"],
+  "suitable_for": ["业务监控", "客服看板", "活动指挥", "系统值守", "运营日报"],
+  "theme": "dashboard_signal_light",
+  "skins": [
+    {"id": "dashboard_signal_light", "name": "海岸指挥版", "icon": "sun", "description": "亮色背景下更突出图表与状态提示"},
+    {"id": "dashboard_signal_dark", "name": "深海监控版", "icon": "moon", "description": "更适合夜间值守和大屏展示"}
+  ],
+  "layout": "dashboard",
+  "has_frontend": true,
+  "highlight": "强化状态色、图表区和信息刷新感",
+  "features": ["多指标统计", "趋势图区域", "状态面板", "数据列表"],
+  "difficulty": "focused",
+  "audience": ["数据运营", "技术值守", "业务分析"],
+  "preview": {
+    "palette": ["#0f766e", "#14b8a6", "#ccfbf1"],
+    "density": "structured",
+    "tone": "signal"
+  },
+  "prompt_hint": "生成偏运营监控和指挥中心风格的 Flask 仪表盘。重点展示指标卡、告警状态、实时趋势和数据列表。",
+  "json_schema_hint": "dashboard 路由作为总览首页，列表与详情页面围绕关键业务对象展开。首页包含统计区、趋势区、状态区和最近记录。"
+}

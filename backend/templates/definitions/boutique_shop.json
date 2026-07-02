@@ -1,0 +1,28 @@
+{
+  "id": "boutique_shop",
+  "name": "精品橱窗商城",
+  "type": "ecommerce",
+  "type_name": "电商 & 在线商城",
+  "description": "偏精品展示和品牌陈列的商城模板，强调商品视觉、价格层级和详情页质感。",
+  "icon": "🛍️",
+  "tags": ["精品电商", "品牌橱窗", "商品详情", "陈列感", "零售"],
+  "suitable_for": ["品牌商店", "设计单品", "图书文创", "礼品商城", "精品选品"],
+  "theme": "boutique_light",
+  "skins": [
+    {"id": "boutique_light", "name": "暖调橱窗版", "icon": "sun", "description": "更柔和，更适合生活方式品牌"},
+    {"id": "boutique_dark", "name": "夜色陈列版", "icon": "moon", "description": "更有质感，适合高客单商品展示"}
+  ],
+  "layout": "ecommerce",
+  "has_frontend": true,
+  "highlight": "比标准商城更注重商品陈列和品牌氛围",
+  "features": ["商品网格", "搜索与分类", "价格展示", "购物车入口"],
+  "difficulty": "commerce",
+  "audience": ["零售品牌", "店铺运营", "独立商家"],
+  "preview": {
+    "palette": ["#c2410c", "#9a3412", "#fffaf5"],
+    "density": "curated",
+    "tone": "boutique"
+  },
+  "prompt_hint": "生成偏精品陈列风格的电商 Flask Web 应用。页面突出商品卡片、价格层级、品牌氛围和详情页购买引导。",
+  "json_schema_hint": "包括商品列表、商品详情、购物车、结算、搜索和分类页。商品卡片展示图片区域、标签和价格信息。"
+}

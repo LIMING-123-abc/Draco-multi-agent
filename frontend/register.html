@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注册 - Draco 多智能体平台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <span class="auth-logo">🐉</span>
+    <h2>创建账号</h2>
+    <p class="auth-subtitle">注册 Draco 多智能体协作平台</p>
+
+    <label>用户名（显示名称）</label>
+    <input id="reg-username" placeholder="输入您的用户名或昵称" autocomplete="name">
+
+    <label>账号（登录用）</label>
+    <input id="reg-account" placeholder="输入登录账号，至少3个字符" autocomplete="username">
+
+    <label>密码</label>
+    <input id="reg-password" type="password" placeholder="输入密码，至少6个字符" autocomplete="new-password">
+
+    <label>确认密码</label>
+    <input id="reg-password2" type="password" placeholder="再次输入密码" autocomplete="new-password">
+
+    <div id="reg-error" class="auth-error"></div>
+
+    <button class="btn btn-primary btn-block" onclick="doRegister()">注 册</button>
+
+    <div class="auth-link">
+      已有账号？<a href="login.html">去登录</a>
+    </div>
+  </div>
+</div>
+
+<!-- Toast overlay (hidden) -->
+<div id="toast" class="toast-overlay" style="display:none">
+  <div class="toast-box">
+    <div class="toast-icon">✅</div>
+    <h3>注册成功！</h3>
+    <p>您的账号已创建成功，请点击下方按钮前往登录。</p>
+    <button class="btn btn-primary btn-block" onclick="goLogin()">前往登录</button>
+  </div>
+</div>
+
+<script>
+var API_BASE = 'http://127.0.0.1:8081';
+
+async function doRegister() {
+  var username = document.getElementById('reg-username').value.trim();
+  var account = document.getElementById('reg-account').value.trim();
+  var password = document.getElementById('reg-password').value.trim();
+  var password2 = document.getElementById('reg-password2').value.trim();
+  var errEl = document.getElementById('reg-error');
+
+  if (!username || !account || !password) {
+    errEl.textContent = '请填写所有字段';
+    return;
+  }
+  if (account.length < 3) {
+    errEl.textContent = '账号至少3个字符';
+    return;
+  }
+  if (password.length < 6) {
+    errEl.textContent = '密码至少6个字符';
+    return;
+  }
+  if (password !== password2) {
+    errEl.textContent = '两次输入的密码不一致';
+    return;
+  }
+
+  errEl.textContent = '';
+  try {
+    var r = await fetch(API_BASE + '/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, account: account, password: password })
+    });
+    var data = await r.json();
+    if (data.error) {
+      errEl.textContent = data.error;
+      return;
+    }
+    // Show success toast
+    document.getElementById('toast').style.display = 'flex';
+  } catch (e) {
+    errEl.textContent = '连接服务器失败，请确认后端已启动';
+  }
+}
+
+function goLogin() {
+  window.location.href = 'login.html';
+}
+</script>
+</body>
+</html>

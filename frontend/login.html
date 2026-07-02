@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 - Draco 多智能体平台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <span class="auth-logo">🐉</span>
+    <h2>欢迎回来</h2>
+    <p class="auth-subtitle">登录 Draco 多智能体协作平台</p>
+
+    <label>账号</label>
+    <input id="login-account" placeholder="输入您的登录账号" autocomplete="username">
+
+    <label>密码</label>
+    <input id="login-password" type="password" placeholder="输入密码" autocomplete="current-password">
+
+    <div id="login-error" class="auth-error"></div>
+
+    <button class="btn btn-primary btn-block" onclick="doLogin()">登 录</button>
+
+    <div class="auth-link">
+      还没有账号？<a href="register.html">去注册</a>
+    </div>
+  </div>
+</div>
+
+<script>
+var API_BASE = 'http://127.0.0.1:8081';
+
+async function doLogin() {
+  var account = document.getElementById('login-account').value.trim();
+  var password = document.getElementById('login-password').value.trim();
+  var errEl = document.getElementById('login-error');
+
+  if (!account || !password) {
+    errEl.textContent = '请输入账号和密码';
+    return;
+  }
+
+  errEl.textContent = '';
+  try {
+    var r = await fetch(API_BASE + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account: account, password: password })
+    });
+    var data = await r.json();
+    if (data.error) {
+      errEl.textContent = data.error;
+      return;
+    }
+    // Store user info in localStorage
+    localStorage.setItem('draco_user', JSON.stringify(data));
+    // Redirect to main app
+    window.location.href = 'index.html';
+  } catch (e) {
+    errEl.textContent = '连接服务器失败，请确认后端已启动';
+  }
+}
+
+// Enter key to submit
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doLogin();
+});
+</script>
+</body>
+</html>

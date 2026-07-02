@@ -1,0 +1,28 @@
+{
+  "id": "editorial_magazine",
+  "name": "杂志社论风",
+  "type": "blog",
+  "type_name": "博客 & 内容管理",
+  "description": "更强调封面感、摘要节奏和阅读层次的内容模板，适合专栏、媒体、个人品牌内容站。",
+  "icon": "📰",
+  "tags": ["专栏", "媒体", "杂志", "内容品牌", "阅读体验"],
+  "suitable_for": ["个人专栏", "媒体站点", "研究分享", "公司内容中心", "作品合集"],
+  "theme": "editorial_light",
+  "skins": [
+    {"id": "editorial_light", "name": "绯红社论版", "icon": "sun", "description": "更醒目，突出封面和栏目感"},
+    {"id": "editorial_dark", "name": "夜读长文版", "icon": "moon", "description": "更沉浸，适合深色阅读体验"}
+  ],
+  "layout": "blog",
+  "has_frontend": true,
+  "highlight": "封面化更强，适合强调故事感与内容品牌",
+  "features": ["文章封面区", "摘要卡片", "栏目标签", "评论区"],
+  "difficulty": "content",
+  "audience": ["内容创作者", "媒体编辑", "知识博主"],
+  "preview": {
+    "palette": ["#be123c", "#9f1239", "#fff7f7"],
+    "density": "airy",
+    "tone": "editorial"
+  },
+  "prompt_hint": "生成带媒体杂志感的博客/内容站。使用更明显的封面区、摘要信息和标签系统，兼顾文章列表与长文详情阅读体验。",
+  "json_schema_hint": "首页为内容流和专题入口，文章详情页强化标题、摘要、正文和评论，分类/搜索页保持清晰导航。"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "saas_launch",
+  "name": "SaaS 发布页",
+  "type": "landing",
+  "type_name": "落地页 & 产品宣传",
+  "description": "偏增长型的产品发布模板，结构更完整，适合产品介绍、价格方案和转化引导。",
+  "icon": "🚀",
+  "tags": ["SaaS", "发布页", "增长", "定价", "转化"],
+  "suitable_for": ["SaaS 官网", "产品发布", "工具推广", "功能介绍", "活动报名"],
+  "theme": "launch_vivid_light",
+  "skins": [
+    {"id": "launch_vivid_light", "name": "霓虹增长版", "icon": "sun", "description": "更活跃，更适合营销转化"},
+    {"id": "launch_vivid_dark", "name": "深夜发布版", "icon": "moon", "description": "更酷，更适合科技产品形象"}
+  ],
+  "layout": "landing",
+  "has_frontend": true,
+  "highlight": "更适合转化场景，CTA、功能区和定价区层次更清晰",
+  "features": ["Hero 首屏", "功能卖点", "价格方案", "用户证言"],
+  "difficulty": "marketing",
+  "audience": ["产品经理", "独立开发者", "SaaS 团队"],
+  "preview": {
+    "palette": ["#ec4899", "#db2777", "#fff7fb"],
+    "density": "open",
+    "tone": "growth"
+  },
+  "prompt_hint": "生成 SaaS 产品发布页风格的 Flask Web 应用。使用完整落地页结构，强调 Hero、价值主张、功能卖点、价格和 CTA 转化区域。",
+  "json_schema_hint": "路由包括 index、features、pricing、contact。内容结构采用分区滚动式设计，适合单页或多段式宣传。"
+}

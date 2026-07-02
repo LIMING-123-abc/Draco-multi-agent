@@ -1,0 +1,28 @@
+{
+  "id": "studio_crm",
+  "name": "品牌工作室 CRM",
+  "type": "fullstack_monolith",
+  "type_name": "管理后台 CRUD",
+  "description": "更轻巧、更有品牌感的顶栏式后台模板，适合客户关系、内容协作和项目制业务。",
+  "icon": "🧩",
+  "tags": ["CRM", "工作室", "协作", "顶栏布局", "品牌感"],
+  "suitable_for": ["客户跟进", "线索管理", "项目排期", "内容团队", "设计工作室"],
+  "theme": "studio_light",
+  "skins": [
+    {"id": "studio_light", "name": "琥珀品牌版", "icon": "sun", "description": "更温暖，适合展示品牌调性"},
+    {"id": "studio_dark", "name": "深夜创作版", "icon": "moon", "description": "对比更强，适合创意团队夜间使用"}
+  ],
+  "layout": "topnav",
+  "has_frontend": true,
+  "highlight": "比传统后台更轻，更适合客户沟通和项目展示混合场景",
+  "features": ["顶部导航", "卡片式信息块", "项目时间线", "品牌色按钮"],
+  "difficulty": "balanced",
+  "audience": ["创意团队", "咨询顾问", "项目经理"],
+  "preview": {
+    "palette": ["#ea580c", "#7c2d12", "#fff7ed"],
+    "density": "airy",
+    "tone": "creative"
+  },
+  "prompt_hint": "生成带品牌感的 CRM / 项目管理风格 Flask Web 应用。使用顶栏导航和卡片式信息布局，兼顾业务管理与展示质感。",
+  "json_schema_hint": "首页包含客户概览、近期任务与项目进度。路由保持 CRUD 结构，但整体风格更适合轻量协作和品牌展示。"
+}

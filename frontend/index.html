@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draco 多智能体平台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">🐉 Draco</div>
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-user" id="user-area"></div>
+  </aside>
+
+  <main class="main-content">
+    <div class="section on" id="sec-workshop">
+      <div id="llm-warning" style="display:none">
+        ⚠️ <strong>大模型未配置</strong>，目前只能使用内置分析与占位生成。
+        <a href="#" onclick="switchPage('config');return false">前往配置</a>
+      </div>
+
+      <div class="step-nav" id="step-nav">
+        <div class="step-nav-item active" data-step="1" onclick="goToStep(1)">
+          <span class="step-num">1</span> 选择类型
+        </div>
+        <span class="step-nav-arrow">→</span>
+        <div class="step-nav-item" data-step="2" onclick="goToStep(2)">
+          <span class="step-num">2</span> 选择模板
+        </div>
+        <span class="step-nav-arrow">→</span>
+        <div class="step-nav-item" data-step="3" onclick="goToStep(3)">
+          <span class="step-num">3</span> 描述需求
+        </div>
+        <span class="step-nav-arrow">→</span>
+        <div class="step-nav-item" data-step="4" onclick="goToStep(4)">
+          <span class="step-num">4</span> 智能体协作
+        </div>
+        <span class="step-nav-arrow">→</span>
+        <div class="step-nav-item" data-step="5" onclick="goToStep(5)">
+          <span class="step-num">5</span> 项目产出
+        </div>
+      </div>
+
+      <div class="step-panel on" id="step-panel-1">
+        <div class="template-market-hero">
+          <div class="template-market-copy">
+            <div class="hero-eyebrow">Template Market</div>
+            <div class="section-title">先选模板，再把需求交给智能体</div>
+            <div class="section-subtitle">先在这里定下页面气质、布局方式和视觉风格，后面的需求分析和多智能体生成都会沿着这个模板继续展开。</div>
+          </div>
+          <div class="template-market-stats">
+            <div class="market-stat-card">
+              <strong id="stat-template-total">0</strong>
+              <span>内置模板</span>
+            </div>
+            <div class="market-stat-card">
+              <strong id="stat-type-total">0</strong>
+              <span>模板分类</span>
+            </div>
+            <div class="market-stat-card">
+              <strong id="stat-skin-total">0</strong>
+              <span>主题皮肤</span>
+            </div>
+          </div>
+        </div>
+        <div class="template-type-grid" id="template-type-grid">
+          <div class="empty">模板类型加载中...</div>
+        </div>
+      </div>
+
+      <div class="step-panel" id="step-panel-2">
+        <button class="btn-back" onclick="goToStep(1)">← 返回选择类型</button>
+        <div class="section-title" id="template-section-title">选择模板</div>
+        <div class="section-subtitle" id="template-section-subtitle">选择一个你喜欢的界面风格，不同模板有不同的配色、布局和页面节奏。</div>
+        <div class="template-browser">
+          <div class="template-grid" id="template-grid">
+            <div class="empty">请先选择项目类型</div>
+          </div>
+          <aside class="template-detail-panel" id="template-detail-panel">
+            <div class="template-detail-empty" id="template-detail-empty">
+              <div class="detail-empty-icon">🎯</div>
+              <div class="detail-empty-title">选择一个模板查看详情</div>
+              <div class="detail-empty-text">这里会显示模板适用场景、页面特点和主题皮肤，方便你在生成前先把风格定准。</div>
+            </div>
+            <div class="template-detail-content" id="template-detail-content" style="display:none">
+              <div class="template-detail-head">
+                <div class="detail-icon" id="detail-template-icon">📄</div>
+                <div>
+                  <div class="detail-name" id="detail-template-name">模板名称</div>
+                  <div class="detail-meta" id="detail-template-meta">模板类型</div>
+                </div>
+              </div>
+              <div class="detail-highlight" id="detail-template-highlight"></div>
+              <p class="detail-description" id="detail-template-desc"></p>
+              <div class="detail-block">
+                <div class="detail-label">适合场景</div>
+                <div class="detail-chip-list" id="detail-template-scenes"></div>
+              </div>
+              <div class="detail-block">
+                <div class="detail-label">模板能力</div>
+                <div class="detail-chip-list" id="detail-template-features"></div>
+              </div>
+              <div class="detail-block">
+                <div class="detail-label">主题皮肤</div>
+                <div id="skin-picker" style="display:none"></div>
+              </div>
+              <div class="detail-actions">
+                <button class="btn btn-primary" id="btn-confirm-template" onclick="confirmTemplate()" disabled>确认这个模板</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="step-panel" id="step-panel-3">
+        <button class="btn-back" onclick="goToStep(2)">← 返回选择模板</button>
+        <div class="selected-template-info" id="selected-template-info" style="display:none">
+          <span class="tmpl-icon" id="sel-tmpl-icon"></span>
+          <span>已选模板：<strong id="sel-tmpl-name"></strong></span>
+          <span style="color:var(--text-dim);font-size:12px" id="sel-tmpl-type"></span>
+          <span class="selected-template-skin" id="sel-tmpl-skin" style="display:none"></span>
+        </div>
+        <div class="section-title">描述你的项目需求</div>
+        <div class="section-subtitle">详细描述你想要的功能，系统会结合你当前选中的模板风格来生成项目结构与代码。</div>
+        <textarea id="project-goal" rows="4" placeholder="例如：创建一个学生成绩管理系统，支持录入成绩、查看排名、按科目筛选，并提供详情页和编辑页。"></textarea>
+        <button class="btn btn-primary btn-block" onclick="doPlan()" id="plan-btn">🧠 分析需求，生成智能体计划</button>
+
+        <div id="plan-area" style="display:none;margin-top:20px">
+          <h4>📋 分析结果</h4>
+          <div id="plan-summary"></div>
+          <button class="btn btn-primary btn-block" onclick="doGenerate()" id="gen-btn">🚀 启动智能体，开始生成</button>
+        </div>
+      </div>
+
+      <div class="step-panel" id="step-panel-4">
+        <div class="section-title">⚙️ 多智能体协作状态</div>
+        <div class="section-subtitle">系统会按既定流程协作生成项目。模板只负责风格和页面骨架，不会改动原有生成逻辑。</div>
+        <div class="agents-grid" id="agents-grid">
+          <div class="empty">请先完成需求分析</div>
+        </div>
+        <div id="gen-progress" style="display:none">
+          <div class="progress-bar"><div class="progress-fill" id="gen-progress-fill" style="width:0%"></div></div>
+          <div class="progress-text" id="gen-progress-text"></div>
+        </div>
+      </div>
+
+      <div class="step-panel" id="step-panel-5">
+        <div class="section-title">📦 项目产出</div>
+        <div id="output-area">
+          <div class="empty" id="output-empty">等待生成完成...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="sec-agents">
+      <h3>🤖 智能体与工具库</h3>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:20px">
+        系统根据所选模板和项目方向自动组织智能体协作。这里展示的是可参与生成的角色与工具能力。
+      </p>
+      <div class="category-tabs" id="category-tabs">
+        <button class="cat-tab active" data-cat="all">全部 (10)</button>
+        <button class="cat-tab" data-cat="coder">主编码师 (1)</button>
+        <button class="cat-tab" data-cat="core">核心工具 (6)</button>
+        <button class="cat-tab" data-cat="aux">辅助工具 (3)</button>
+      </div>
+      <div class="agent-lib-grid" id="agent-lib-grid"></div>
+    </div>
+
+    <div class="section" id="sec-config" style="max-width:740px">
+      <h3>⚙️ 大模型配置</h3>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:24px">配置 DeepSeek API，用于需求分析和代码生成。未配置时，需求分析会优先走内置模板逻辑。</p>
+
+      <div class="card">
+        <h4>🤖 DeepSeek 大模型</h4>
+        <p style="font-size:12px;color:var(--text-dim)">同一个模型同时负责需求分析和代码生成，推荐使用 DeepSeek V4 系列。</p>
+        <div class="config-row" style="margin-top:16px">
+          <label>API Base URL
+            <input id="cfg-base-url" placeholder="https://api.deepseek.com/v1">
+          </label>
+          <label>Model
+            <input id="cfg-model" placeholder="deepseek-v4-flash">
+          </label>
+        </div>
+        <div class="config-row">
+          <label>API Key
+            <input id="cfg-api-key" type="password" placeholder="sk-...">
+          </label>
+        </div>
+        <div class="config-row">
+          <label>Max Tokens
+            <input id="cfg-max-tokens" type="number" placeholder="4096" min="256" max="32768" style="width:140px">
+          </label>
+          <label>Temperature
+            <input id="cfg-temperature" type="number" placeholder="0.3" min="0" max="2" step="0.1" style="width:140px">
+          </label>
+          <label>Timeout (秒)
+            <input id="cfg-timeout" type="number" placeholder="120" min="10" max="600" style="width:140px">
+          </label>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary" onclick="saveConfig()">💾 保存配置</button>
+          <button class="btn" style="background:rgba(255,255,255,0.04);margin-left:10px;color:var(--text-dim)" onclick="testConfig()">🔍 测试连接</button>
+          <span id="cfg-status" style="font-size:13px;margin-left:14px"></span>
+        </div>
+      </div>
+
+      <div class="config-note">
+        <p><strong style="color:var(--text)">📌 配置说明：</strong></p>
+        <p>1. 在 <a href="https://platform.deepseek.com" target="_blank" style="color:var(--dragon)">DeepSeek 开放平台</a> 获取 API Key。</p>
+        <p>2. 填入 Base URL、Model 和 API Key，然后点击“测试连接”。</p>
+        <p>3. 测试通过后保存配置，后续将直接用于需求分析和代码生成。</p>
+        <p>4. 未配置时，系统仍可使用内置模板完成部分流程，但生成质量会受限。</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
